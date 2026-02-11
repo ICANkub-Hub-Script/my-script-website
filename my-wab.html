@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Script แจกฟรี</title>
+
+<style>
+:root{
+--bg:#0f1117;
+--card:#1a1d25;
+--text:white;
+}
+
+.light{
+--bg:#f5f5f5;
+--card:#ffffff;
+--text:#111;
+}
+
+body{
+margin:0;
+font-family:Segoe UI;
+background:var(--bg);
+color:var(--text);
+transition:0.4s;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+padding:30px;
+}
+
+input, textarea{
+width:100%;
+padding:10px;
+margin:10px 0;
+border-radius:8px;
+border:1px solid #333;
+background:var(--card);
+color:var(--text);
+}
+
+button{
+padding:10px 15px;
+margin:5px 0;
+border:none;
+border-radius:8px;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+.upload-btn{
+background:linear-gradient(90deg,#00bfff,#fff,#00bfff);
+background-size:200%;
+animation:lightMove 3s linear infinite;
+}
+
+.copy-btn{background:#00c853;color:white;}
+.delete-btn{background:#ff4444;color:white;}
+.edit-btn{background:#ffaa00;color:white;}
+
+.get-btn{
+background:#111;
+color:white;
+border:1px solid #00bfff;
+position:relative;
+overflow:hidden;
+}
+
+.get-btn::before{
+content:"";
+position:absolute;
+width:100%;
+height:100%;
+left:-100%;
+top:0;
+background:linear-gradient(90deg,#00bfff,#fff,#00bfff);
+animation:runLight 2s linear infinite;
+}
+
+@keyframes runLight{
+0%{left:-100%;}
+100%{left:100%;}
+}
+
+@keyframes lightMove{
+0%{background-position:0%;}
+100%{background-position:200%;}
+}
+
+.script-card{
+background:var(--card);
+padding:20px;
+border-radius:12px;
+margin-top:15px;
+animation:fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn{
+from{opacity:0;transform:translateY(10px);}
+to{opacity:1;transform:translateY(0);}
+}
+
+.hidden{display:none;}
+
+.toggle-mode{
+float:right;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h2>Script Website</h2>
+<button class="toggle-mode" onclick="toggleMode()">สลับโหมด</button>
+
+<h3>อัปโหลดสคริป</h3>
+<input id="title" placeholder="ตั้งชื่อสคริป">
+<textarea id="description" maxlength="1000" placeholder="วิธีใช้ / คำอธิบาย (1000 ตัว)"></textarea>
+<textarea id="scriptCode" placeholder="ใส่สคริป"></textarea>
+<input id="creator" maxlength="300" placeholder="ชื่อผู้สร้าง (300 ตัว)">
+<button class="upload-btn" onclick="uploadScript()">อัปโหลด</button>
+
+<hr>
+
+<h3>ค้นหา</h3>
+<input id="search" placeholder="พิมพ์ค้นหา..." oninput="renderScripts()">
+
+<h3>สคริปทั้งหมด</h3>
+<div id="scriptList"></div>
+
+</div>
+
+<script>
+
+let scripts = JSON.parse(localStorage.getItem("scripts")) || [];
+let editIndex = null;
+
+function saveData(){
+localStorage.setItem("scripts",JSON.stringify(scripts));
+}
+
+function uploadScript(){
+let title = titleInput.value;
+let desc = description.value;
+let code = scriptCode.value;
+let creator = creatorInput.value;
+
+if(!title || !desc || !code || !creator){
+alert("กรอกให้ครบ");
+return;
+}
+
+let data = {title,desc,code,creator};
+
+if(editIndex !== null){
+scripts[editIndex] = data;
+editIndex = null;
+}else{
+scripts.push(data);
+}
+
+saveData();
+clearForm();
+renderScripts();
+}
+
+function renderScripts(){
+let list = document.getElementById("scriptList");
+list.innerHTML="";
+let search = document.getElementById("search").value.toLowerCase();
+
+scripts.forEach((s,i)=>{
+if(!s.title.toLowerCase().includes(search)) return;
+
+let card = document.createElement("div");
+card.className="script-card";
+
+card.innerHTML=`
+<h3>${s.title}</h3>
+<p>โดย ${s.creator}</p>
+
+<button onclick="toggleMore(this)">เพิ่มเติม</button>
+<button class="get-btn" onclick="copyScript(\`${s.code}\`)">รับสคริป</button>
+<button class="edit-btn" onclick="editScript(${i})">แก้ไข</button>
+<button class="delete-btn" onclick="deleteScript(${i})">ลบ</button>
+
+<div class="hidden more">
+<p>${s.desc}</p>
+<button class="copy-btn" onclick="copyScript(\`${s.code}\`)">คัดลอก</button>
+</div>
+`;
+
+list.appendChild(card);
+});
+}
+
+function toggleMore(btn){
+btn.parentElement.querySelector(".more").classList.toggle("hidden");
+}
+
+function copyScript(text){
+navigator.clipboard.writeText(text);
+alert("คัดลอกแล้ว");
+}
+
+function deleteScript(i){
+if(confirm("ลบจริง?")){
+scripts.splice(i,1);
+saveData();
+renderScripts();
+}
+}
+
+function editScript(i){
+let s = scripts[i];
+titleInput.value = s.title;
+description.value = s.desc;
+scriptCode.value = s.code;
+creatorInput.value = s.creator;
+editIndex = i;
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function clearForm(){
+titleInput.value="";
+description.value="";
+scriptCode.value="";
+creatorInput.value="";
+}
+
+function toggleMode(){
+document.body.classList.toggle("light");
+}
+
+let titleInput = document.getElementById("title");
+let description = document.getElementById("description");
+let scriptCode = document.getElementById("scriptCode");
+let creatorInput = document.getElementById("creator");
+
+renderScripts();
+
+</script>
+
+</body>
+</html>
